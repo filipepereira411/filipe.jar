@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>jerry.jar — Sensores Reais, Rede & Voz</title>
+  <style>
+    :root {
+      --bg: #050505;
+      --panel: #0c0c0c;
+      --border: #222;
+      --text: #dcdcdc;
+      --muted: #777;
+      --accent: #ff2a2a;
+      --ok: #2ecc71;
+      --warn: #f39c12;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Consolas', 'Courier New', monospace;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 18px;
+    }
+    .container {
+      width: 100%;
+      max-width: 880px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 24px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+    h1 {
+      font-size: 1.85rem;
+      color: var(--accent);
+      letter-spacing: 2px;
+      text-shadow: 2px 0 #00ffff, -2px 0 #ff0000;
+    }
+    .pill {
+      font-size: 0.76rem;
+      padding: 4px 10px;
+      border: 1px solid #333;
+      background: #121212;
+      color: var(--ok);
+    }
+    .grid-sensors {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: #080808;
+      border: 1px solid #1c1c1c;
+      padding: 10px;
+      font-size: 0.78rem;
+    }
+    .card-label { color: var(--muted); font-size: 0.68rem; text-transform: uppercase; margin-bottom: 4px; }
+    .card-val { font-weight: bold; color: var(--muted); word-break: break-word; }
+    .card-val.on { color: var(--ok); }
+    .card-val.no { color: var(--warn); }
+
+    .stage {
+      display: none;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .cam-box {
+      display: none;
+      position: relative;
+      border: 1px solid var(--accent);
+      background: #000;
+    }
+    video {
+      width: 100%;
+      max-height: 260px;
+      object-fit: cover;
+      display: block;
+    }
+    .cam-overlay {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--ok);
+      background: rgba(0, 0, 0, 0.78);
+      padding: 4px 8px;
+    }
+    .mic-box {
+      display: none;
+      background: #080808;
+      border: 1px solid #222;
+      padding: 12px;
+    }
+    .bar-bg { width: 100%; height: 8px; background: #161616; margin-top: 6px; }
+    .bar-fill { height: 100%; width: 0%; background: var(--ok); transition: width 0.05s linear; }
+    .transcript-live {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: #00e5ff;
+      min-height: 18px;
+    }
+
+    .tts-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    input[type="text"] {
+      flex: 1;
+      background: #050505;
+      border: 1px solid #2c2c2c;
+      color: #eee;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.86rem;
+    }
+    input[type="text"]:focus { outline: none; border-color: var(--accent); }
+
+    .console {
+      background: #040404;
+      border: 1px solid #1a1a1a;
+      padding: 12px;
+      height: 185px;
+      overflow-y: auto;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      margin-bottom: 16px;
+    }
+    .log-item { margin-bottom: 5px; border-bottom: 1px dashed #141414; padding-bottom: 4px; }
+    .ts { color: #555; margin-right: 6px; }
+    .c-ok { color: var(--ok); }
+    .c-warn { color: var(--warn); }
+    .c-red { color: var(--accent); font-weight: bold; }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    button {
+      background: #131313;
+      color: var(--text);
+      border: 1px solid #2c2c2c;
+      padding: 11px 12px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: 0.15s;
+      text-align: left;
+    }
+    button:hover { background: var(--accent); color: #000; border-color: var(--accent); font-weight: bold; }
+    button.btn-stop { border-color: #552222; color: #ff9999; }
+    button.btn-stop:hover { background: #fff; color: #000; border-color: #fff; }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+    @media (max-width: 700px) {
+      .grid-sensors, .actions { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>jerry.jar</h1>
+        <span style="font-size:0.78rem; color:#777;">100% APIs Reais · Zero Simulação · Consentimento Estrito</span>
+      </div>
+      <div class="pill" id="sys-status">TUDO BLOQUEADO (AGUARDA SIM)</div>
+    </div>
+
+    <!-- ESTADO REAL DOS SENSORES -->
+    <div class="grid-sensors">
+      <div class="card">
+        <div class="card-label">Câmara Real</div>
+        <div class="card-val" id="st-cam">NÃO AUTORIZADA</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Microfone + Voz</div>
+        <div class="card-val" id="st-mic">NÃO AUTORIZADO</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Rede & IP WebRTC</div>
+        <div class="card-val" id="st-net">AGUARDA PEDIDO</div>
+      </div>
+      <div class="card">
+        <div class="card-label">GPS / Localização</div>
+        <div class="card-val" id="st-geo">NÃO AUTORIZADO</div>
+      </div>
+    </div>
+
+    <!-- VÍDEO E ÁUDIO REAL -->
+    <div class="stage" id="stage">
+      <div class="cam-box" id="cam-box">
+        <div class="cam-overlay">
+          <span id="cam-name">CAM_REAL</span>
+          <span id="cam-meta">--</span>
+        </div>
+        <video id="video-el" autoplay playsinline muted></video>
+      </div>
+
+      <div class="mic-box" id="mic-box">
+        <div style="display:flex; justify-content:space-between; font-size:0.76rem; color:#888;">
+          <span id="mic-name">MICROFONE REAL (RMS)</span>
+          <span id="mic-level">0%</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" id="mic-bar"></div></div>
+        <div class="transcript-live" id="transcript-live">Transcrição de voz: a aguardar fala...</div>
+      </div>
+    </div>
+
+    <!-- BARRA DE TTS REAL -->
+    <div class="tts-bar">
+      <input type="text" id="tts-input" placeholder="Escreve aqui para o sistema falar em voz alta (TTS real)..." onkeydown="if(event.key==='Enter') falarTextoInput()">
+      <button style="text-align:center; white-space:nowrap;" onclick="falarTextoInput()">🔊 Falar (TTS)</button>
+    </div>
+
+    <!-- CONSOLA DE DADOS REAIS -->
+    <div class="console" id="console"></div>
+
+    <!-- BOTÕES DE PERMISSÃO REAL -->
+    <div class="actions">
+      <button onclick="autorizarCamara()">📷 Autorizar Câmara</button>
+      <button onclick="autorizarMicrofone()">🎙️ Autorizar Microfone</button>
+      <button onclick="lerRedeReal()">🌐 Ler Rede & IPs Reais</button>
+      <button onclick="autorizarGPS()">📍 Autorizar GPS / Local</button>
+      <button onclick="lerHardwareReal()">💻 Ler Hardware & Bateria</button>
+      <button class="btn-stop" onclick="cortarTudo()">🛑 Não / Cortar Tudo</button>
+    </div>
+
+    <div class="footer">
+      <span id="net-footer">ESTADO DE LIGAÇÃO: A VERIFICAR...</span>
+      <span>Se disseres NÃO, nenhuma API é executada.</span>
+    </div>
+  </div>
+
+  <script>
+    let camStream = null;
+    let micStream = null;
+    let audioCtx = null;
+    let rafId = null;
+    let recognition = null;
+
+    const consoleEl = document.getElementById('console');
+
+    function hora() {
+      return new Date().toLocaleTimeString('pt-PT', { hour12: false });
+    }
+
+    function log(msg, cls = '') {
+      const div = document.createElement('div');
+      div.className = 'log-item';
+      div.innerHTML = `<span class="ts">[${hora()}]</span><span class="${cls}">${msg}</span>`;
+      consoleEl.prepend(div);
+    }
+
+    // 1. TTS REAL (SÍNTESE DE VOZ NATIVA DO SO)
+    function falarTTS(texto, pitch = 0.65, rate = 0.92) {
+      if (!('speechSynthesis' in window)) {
+        log('API SpeechSynthesis não suportada neste browser.', 'c-warn');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(texto);
+      const voices = window.speechSynthesis.getVoices();
+      const pt = voices.find(v => v.lang.toLowerCase().includes('pt')) || voices[0];
+      if (pt) u.voice = pt;
+      u.lang = 'pt-PT';
+      u.pitch = pitch;
+      u.rate = rate;
+      window.speechSynthesis.speak(u);
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    function falarTextoInput() {
+      const inp = document.getElementById('tts-input');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      log(`TTS Executado: "${txt}"`, 'c-ok');
+      falarTTS(txt);
+      inp.value = '';
+    }
+
+    // 2. CÂMARA REAL (getUserMedia + getSettings)
+    async function autorizarCamara() {
+      const st = document.getElementById('st-cam');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        log('MediaDevices indisponível (requer HTTPS).', 'c-warn');
+        return;
+      }
+      log('A solicitar permissão real da CÂMARA ao utilizador...');
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        if (camStream) camStream.getTracks().forEach(t => t.stop());
+        camStream = stream;
+
+        const track = stream.getVideoTracks()[0];
